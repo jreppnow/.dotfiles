@@ -18,8 +18,6 @@ vim.pack.add({
     gh('mason-org/mason-lspconfig.nvim'),
     gh('hrsh7th/nvim-cmp'),
     gh('hrsh7th/cmp-nvim-lsp'),
-    gh('L3MON4D3/LuaSnip'),
-    { src = gh('VonHeikemen/lsp-zero.nvim'), version = 'v2.x' },
 
     gh('nvim-tree/nvim-web-devicons'), -- used by lualine and telescope
     gh('nvim-lualine/lualine.nvim'),
