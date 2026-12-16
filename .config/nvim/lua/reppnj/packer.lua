@@ -15,11 +15,11 @@ return require('packer').startup(function(use)
     use 'wbthomason/packer.nvim'
     use {
         'nvim-telescope/telescope.nvim',
-        tag = '0.1.2',
+        tag = 'v0.2.2',
         requires = { { 'nvim-lua/plenary.nvim' } }
     }
     use 'NLKNguyen/papercolor-theme'
-    use { 'nvim-treesitter/nvim-treesitter', { run = ':TSUpdate' } }
+    use { 'nvim-treesitter/nvim-treesitter', branch = 'main', run = ':TSUpdate' }
     use { 'nvim-treesitter/nvim-treesitter-context' }
     use 'mbbill/undotree'
     use 'tpope/vim-fugitive'
@@ -55,6 +55,7 @@ return require('packer').startup(function(use)
         branch = "harpoon2",
         requires = { { "nvim-lua/plenary.nvim" } }
     }
+    use "ThePrimeagen/git-worktree.nvim"
 
     -- Automatically set up your configuration after cloning packer.nvim
     -- Put this at the end after all plugins

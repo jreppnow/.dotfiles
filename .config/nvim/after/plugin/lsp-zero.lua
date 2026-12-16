@@ -21,7 +21,7 @@ lsp.preset(
     }
 )
 
-lsp.ensure_installed({ 'tsserver', 'rust_analyzer', 'clangd' })
+lsp.ensure_installed({ 'ts_ls', 'rust_analyzer', 'clangd' })
 lsp.nvim_workspace()
 
 local cmp = require("cmp")
@@ -49,8 +49,8 @@ lsp.set_preferences({
     }
 })
 
-local function set_keybinds(_, bufnr)
-    print("LSP attached, setting keybinds..!")
+local function set_keybinds(client, bufnr)
+    print(client.name .. " attached to buffer, setting keybinds..!")
 
     local opts = { buffer = bufnr, remap = false }
 
@@ -62,6 +62,7 @@ local function set_keybinds(_, bufnr)
     vim.keymap.set("n", "<leader>gpe", function() vim.diagnostic.goto_prev() end, opts)
     vim.keymap.set("n", "<leader>ra", function() vim.lsp.buf.code_action() end, opts)
     vim.keymap.set("n", "<leader>sr", function() vim.lsp.buf.references() end, opts)
+    vim.keymap.set({ "n", "v" }, "<leader>f", function() vim.lsp.buf.format() end, opts)
     vim.keymap.set("n", "<leader>rr", function() vim.lsp.buf.rename() end, opts)
     vim.keymap.set("i", "<C-h>", function() vim.lsp.buf.signature_help() end, opts)
 end
@@ -82,31 +83,17 @@ lsp.format_on_save({
 
 lsp.nvim_lua_ls()
 
-lsp.setup()
-
-require('mason-lspconfig').setup({
-    handlers = {
-        lsp.default_setup,
-        rust_analyzer = function()
-            require('lspconfig').rust_analyzer.setup({
-                settings = {
-                    ["rust-analyzer"] = {
-                        procMacro = {
-                            enable = true,
-                        },
-                        checkOnSave = {
-                            command = "clippy"
-                        }
-                    }
-                },
-                on_attach = function(n, bufnr)
-                    print("Enabling custom functions for Rust!")
-                    set_keybinds(n, bufnr)
-                end
-            })
-        end,
+lsp.configure('rust_analyzer', {
+    settings = {
+        ["rust-analyzer"] = {
+            procMacro = { enable = true },
+            check = { command = "clippy" },
+            cargo = { allFeatures = true },
+        }
     }
 })
+
+lsp.setup()
 
 vim.diagnostic.config({
     virtual_text = true
