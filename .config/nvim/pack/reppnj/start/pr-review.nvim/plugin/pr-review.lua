@@ -3,7 +3,7 @@ if vim.g.loaded_pr_review then
 end
 vim.g.loaded_pr_review = true
 
--- Requires are inside the functions so that startup does not load the plugin.
+-- Requires are inside the functions so that defining the command does not load the plugin.
 ---@type table<string, fun(arguments: string[])>
 local subcommands = {
   open = function(arguments)

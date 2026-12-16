@@ -19,7 +19,7 @@ local M = {}
 ---@field group integer
 ---@field previous_directory string
 
----@type table<string, pr-review.View> By review id
+---@type table<string, pr-review.View> By review directory, as ids repeat between repositories
 local views = {}
 
 local namespace = vim.api.nvim_create_namespace("pr-review")
@@ -28,7 +28,7 @@ local namespace = vim.api.nvim_create_namespace("pr-review")
 ---@param changed pr-review.Change[]
 ---@return pr-review.View
 function M.open(review, changed)
-  local existing = views[review.id]
+  local existing = views[review.directory]
   if existing then
     vim.api.nvim_set_current_tabpage(existing.tabpage)
     existing.review = review
@@ -47,10 +47,10 @@ function M.open(review, changed)
     shown = {},
     synced = true,
     updating = false,
-    group = vim.api.nvim_create_augroup("pr-review." .. review.id, { clear = true }),
+    group = vim.api.nvim_create_augroup("pr-review." .. review.directory, { clear = true }),
     previous_directory = previous_directory,
   }
-  views[review.id] = view
+  views[review.directory] = view
   M.watch(view)
   M.show_change(view, 1)
   return view
@@ -69,7 +69,7 @@ end
 ---@param review pr-review.Review
 ---@return pr-review.View?
 function M.find(review)
-  return views[review.id]
+  return views[review.directory]
 end
 
 ---@param view pr-review.View
@@ -82,8 +82,7 @@ function M.watch(view)
       end
     end,
   })
-  -- BufWinEnter alone misses switching to a buffer that another window already shows.
-  vim.api.nvim_create_autocmd({ "BufEnter", "BufWinEnter" }, {
+  vim.api.nvim_create_autocmd("BufWinEnter", {
     group = view.group,
     callback = function()
       local window = vim.api.nvim_get_current_win()
@@ -97,7 +96,7 @@ function M.watch(view)
   vim.api.nvim_create_autocmd("TabClosed", {
     group = view.group,
     callback = function()
-      if views[view.review.id] == view and not vim.api.nvim_tabpage_is_valid(view.tabpage) then
+      if not vim.api.nvim_tabpage_is_valid(view.tabpage) then
         vim.schedule(function()
           M.close(view)
         end)
@@ -159,7 +158,8 @@ function M.show_change(view, index)
   M.show_pair(view, M.pair(view.changes, side, change[side].path), side)
 
   vim.cmd("normal! gg")
-  if vim.fn.diff_hlID(1, 1) == 0 then
+  -- Lines that were deleted above the first one have no line of their own to highlight.
+  if vim.fn.diff_hlID(1, 1) == 0 and vim.fn.diff_filler(1) == 0 then
     vim.cmd("silent! normal! ]c")
   end
 end
@@ -178,11 +178,20 @@ end
 ---@param view pr-review.View
 ---@return integer?
 function M.current_index(view)
-  if not view.paths then
+  local paths = M.current_paths(view)
+  if not paths then
     return nil
   end
-  return changes.find(view.changes, "head", view.paths.head)
-    or changes.find(view.changes, "base", view.paths.base)
+  return changes.find(view.changes, "head", paths.head)
+    or changes.find(view.changes, "base", paths.base)
+end
+
+--- The file under the cursor comes first, as `view.paths` is not updated while syncing is off.
+---@param view pr-review.View
+---@return table<pr-review.Side, string>?
+function M.current_paths(view)
+  local side, path = M.locate(view, vim.api.nvim_get_current_buf())
+  return side and M.pair(view.changes, side, path) or view.paths
 end
 
 ---@param view pr-review.View
@@ -267,7 +276,7 @@ end
 ---@param review pr-review.Review
 ---@return string
 function M.placeholder_prefix(review)
-  return ("pr-review://%s/"):format(review.id)
+  return ("pr-review://%s/"):format(review.directory)
 end
 
 --- Read-only, because line numbers must keep matching the commit under review.
@@ -325,8 +334,10 @@ function M.toggle_sync(view)
   view.synced = not view.synced
   if not view.synced then
     for _, window in pairs(view.windows) do
-      vim.wo[window][0].scrollbind = false
-      vim.wo[window][0].cursorbind = false
+      if vim.api.nvim_win_is_valid(window) then
+        vim.wo[window][0].scrollbind = false
+        vim.wo[window][0].cursorbind = false
+      end
     end
     return false
   end
@@ -345,12 +356,12 @@ end
 ---@param view pr-review.View
 ---@param changed pr-review.Change[]
 function M.refresh(view, changed)
+  local paths = M.current_paths(view)
   view.changes = changed
   local window = vim.api.nvim_get_current_win()
   local focus = view.windows.base == window and "base" or "head"
   M.ensure_windows(view)
   local position = vim.api.nvim_win_get_cursor(view.windows[focus])
-  local paths = view.paths
 
   M.delete_buffers(view)
   if not paths or paths.head == "" then
@@ -367,7 +378,10 @@ end
 --- Closes the tab, the buffers and the language servers. The worktrees stay.
 ---@param view pr-review.View
 function M.close(view)
-  views[view.review.id] = nil
+  if M.find(view.review) ~= view then
+    return -- `:tabonly` reports each tab it closes, so this can be scheduled more than once.
+  end
+  views[view.review.directory] = nil
   vim.api.nvim_del_augroup_by_id(view.group)
 
   if vim.api.nvim_tabpage_is_valid(view.tabpage) then
@@ -381,9 +395,10 @@ function M.close(view)
 
   -- nvim-rooter leaves the directory alone when the next buffer has no file. It would then point
   -- into a worktree that may be about to disappear.
-  local directory = vim.fn.getcwd()
-  if vim.fs.relpath(view.review.directory, directory) then
-    vim.api.nvim_set_current_dir(view.previous_directory)
+  local directory = vim.fn.getcwd() -- Empty if the directory was deleted.
+  if directory == "" or vim.fs.relpath(view.review.directory, directory) then
+    local has_previous = vim.fn.isdirectory(view.previous_directory) == 1
+    vim.api.nvim_set_current_dir(has_previous and view.previous_directory or vim.fs.normalize("~"))
   end
 end
 
@@ -415,7 +430,8 @@ end
 ---@return string path Relative to the worktree; empty if the buffer is not part of the review
 function M.locate(view, buffer)
   local name = vim.api.nvim_buf_get_name(buffer)
-  if vim.bo[buffer].buftype == "" and vim.fn.isdirectory(name) == 0 then
+  -- relpath() takes an empty name for the working directory.
+  if name ~= "" and vim.bo[buffer].buftype == "" and vim.fn.isdirectory(name) == 0 then
     for _, side in ipairs(reviews.SIDES) do
       local path = vim.fs.relpath(view.review.worktrees[side], name)
       if path then

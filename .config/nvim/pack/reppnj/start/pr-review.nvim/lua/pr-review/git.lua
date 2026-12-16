@@ -6,52 +6,13 @@ local config = require("pr-review.config")
 
 local M = {}
 
----@type fun(command: string[], options: vim.SystemOpts): vim.SystemCompleted
-local system = async.wrap(function(command, options, callback)
-  vim.system(command, options, vim.schedule_wrap(callback))
-end, 3)
+--- Shared by every diff of a review, so that they agree with each other whatever the user's git
+--- config says.
+M.DIFF_OPTIONS = { "--find-renames", "--no-ext-diff", "--no-textconv" }
 
----@param arguments string[]
----@param result vim.SystemCompleted
-local function raise(arguments, result)
-  local reason = vim.trim(result.stderr or "")
-  if reason == "" then
-    reason = ("exit code %d"):format(result.code)
-  end
-  error(("git %s failed: %s"):format(arguments[1], reason), 0)
-end
-
----@param cwd string
----@param arguments string[]
----@return vim.SystemCompleted
-local function execute(cwd, arguments)
-  -- A relative core.hooksPath (as husky sets it) resolves inside the new worktree, so checking
-  -- out a PR would run the hooks that this PR ships.
-  local command = vim.list_extend({ "git", "-c", "core.hooksPath=/dev/null" }, arguments)
-  return system(command, {
-    cwd = cwd,
-    timeout = config.values.git_timeout_ms,
-    -- There is no terminal to answer a credential prompt on; fail instead of hanging.
-    env = { GIT_TERMINAL_PROMPT = "0" },
-  })
-end
-
----@param cwd string
----@param arguments string[]
----@return string stdout
-local function run(cwd, arguments)
-  local result = execute(cwd, arguments)
-  if result.code ~= 0 then
-    raise(arguments, result)
-  end
-  return result.stdout or ""
-end
-
----@param output string
----@return string[]
-local function lines(output)
-  return vim.split(output, "\n", { trimempty = true })
-end
+-- Declared up here because the functions below capture them; defined at the end of the file to keep
+-- reading order.
+local run, execute, raise, lines, system
 
 --- The main checkout stands for the repository. Commands run there rather than in the worktree the
 --- user started from, because that one may be deleted during a review. Not in `.git` either: git
@@ -104,16 +65,10 @@ end
 
 ---@param repository string
 ---@param remote string
----@param source string Full ref name on the remote
----@param destination string Full local ref name
-function M.fetch(repository, remote, source, destination)
-  run(repository, {
-    "fetch",
-    "--no-tags",
-    "--no-write-fetch-head",
-    remote,
-    ("+%s:%s"):format(source, destination),
-  })
+---@param refspecs string[]
+function M.fetch(repository, remote, refspecs)
+  local arguments = { "fetch", "--no-tags", "--no-write-fetch-head", remote }
+  run(repository, vim.list_extend(arguments, refspecs))
 end
 
 ---@param repository string
@@ -144,17 +99,8 @@ end
 ---@param head string
 ---@return string
 function M.read_diff_summary(repository, base, head)
-  return run(repository, {
-    "diff",
-    "--raw",
-    "--numstat",
-    "-z",
-    "--find-renames",
-    "--no-ext-diff",
-    "--no-textconv",
-    base,
-    head,
-  })
+  local arguments = vim.list_extend({ "diff", "--raw", "--numstat", "-z" }, M.DIFF_OPTIONS)
+  return run(repository, vim.list_extend(arguments, { base, head }))
 end
 
 ---@param repository string
@@ -174,22 +120,27 @@ end
 ---@return string[] paths Changed and untracked, but not ignored, paths
 function M.read_modified_paths(worktree)
   local paths = {}
-  local output = run(worktree, { "status", "--porcelain", "--no-renames", "-z" })
+  local output = run(worktree, {
+    "status",
+    "--porcelain",
+    "--no-renames",
+    "-z",
+    -- The user's config may hide both of these, but clean-up would delete them all the same.
+    "--untracked-files=normal",
+    "--ignore-submodules=none",
+  })
   for _, entry in ipairs(vim.split(output, "\0", { plain = true, trimempty = true })) do
     table.insert(paths, entry:sub(4))
   end
   return paths
 end
 
+--- Deletes changed and untracked files too. Without `--force`, git refuses any worktree that has an
+--- initialised submodule, even an unchanged one.
 ---@param repository string
 ---@param path string
----@param force boolean Delete changed and untracked files too
-function M.remove_worktree(repository, path, force)
-  local arguments = { "worktree", "remove" }
-  if force then
-    table.insert(arguments, "--force")
-  end
-  run(repository, vim.list_extend(arguments, { path }))
+function M.remove_worktree(repository, path)
+  run(repository, { "worktree", "remove", "--force", path })
 end
 
 ---@param repository string
@@ -197,5 +148,58 @@ end
 function M.delete_ref(repository, ref)
   run(repository, { "update-ref", "-d", ref })
 end
+
+---@param cwd string
+---@param arguments string[]
+---@return string stdout
+function run(cwd, arguments)
+  local result = execute(cwd, arguments)
+  if result.code ~= 0 then
+    raise(arguments, result)
+  end
+  return result.stdout or ""
+end
+
+---@param cwd string
+---@param arguments string[]
+---@return vim.SystemCompleted
+function execute(cwd, arguments)
+  -- A relative core.hooksPath (as husky sets it) resolves inside the new worktree, so checking
+  -- out a PR would run the hooks that this PR ships.
+  local command = vim.list_extend({ "git", "-c", "core.hooksPath=/dev/null" }, arguments)
+  return system(command, {
+    cwd = cwd,
+    timeout = config.values.git_timeout_ms,
+    -- There is no terminal to answer a credential prompt on; fail instead of hanging.
+    env = { GIT_TERMINAL_PROMPT = "0" },
+  })
+end
+
+---@param arguments string[]
+---@param result vim.SystemCompleted
+function raise(arguments, result)
+  local reason = vim.trim(result.stderr or "")
+  if reason == "" then
+    reason = ("exit code %d"):format(result.code)
+  end
+  error(("git %s failed: %s"):format(arguments[1], reason), 0)
+end
+
+---@param output string
+---@return string[]
+function lines(output)
+  return vim.split(output, "\n", { trimempty = true })
+end
+
+---@type fun(command: string[], options: vim.SystemOpts): vim.SystemCompleted
+system = async.wrap(function(command, options, callback)
+  local on_exit = vim.schedule_wrap(callback)
+  -- It raises an error if the directory or git itself is missing. Plenary calls this function
+  -- outside of the coroutine, where no caller could catch that.
+  local ok, reason = pcall(vim.system, command, options, on_exit)
+  if not ok then
+    on_exit({ code = -1, signal = 0, stderr = tostring(reason) })
+  end
+end, 3)
 
 return M

@@ -1,4 +1,4 @@
---- Public functions. Each one can be called directly, e.g. from a keymap.
+--- The functions behind `:PRReview`. Those listed in the help can be called from keymaps.
 
 local async = require("plenary.async")
 local config = require("pr-review.config")
@@ -15,41 +15,46 @@ M.setup = config.setup
 ---@param head? string `<remote>/<branch>`
 function M.open(base, head)
   local cwd = vim.fn.getcwd()
-  if base and head then
-    M.open_branches(cwd, base, head)
-    return
-  end
   M.run(function()
-    local branches = git.read_remote_branches(git.read_repository(cwd))
+    local repository = git.read_repository(cwd)
+    if base and head then
+      M.open_branches(repository, base, head)
+      return
+    end
+    local branches = git.read_remote_branches(repository)
     local pickers = require("pr-review.pickers")
     pickers.pick_branch(branches, "Base branch", function(chosen_base)
       pickers.pick_branch(branches, "Branch to review", function(chosen_head)
-        M.open_branches(cwd, chosen_base, chosen_head)
+        M.run(function()
+          M.open_branches(repository, chosen_base, chosen_head)
+        end)
       end)
     end)
   end)
 end
 
----@param cwd string
+--- Must be called from a `plenary.async` context.
+---@param repository string
 ---@param base string
 ---@param head string
-function M.open_branches(cwd, base, head)
-  M.run(function()
-    local remotes = git.read_remotes(git.read_repository(cwd))
-    M.open_source(cwd, {
-      base = M.parse_remote_branch(base, remotes),
-      head = M.parse_remote_branch(head, remotes),
-    })
-  end)
+function M.open_branches(repository, base, head)
+  local remotes = git.read_remotes(repository)
+  M.open_source(repository, {
+    base = M.parse_remote_branch(base, remotes),
+    head = M.parse_remote_branch(head, remotes),
+  })
 end
 
 --- Must be called from a `plenary.async` context.
----@param cwd string
+---@param repository string
 ---@param source pr-review.Source
-function M.open_source(cwd, source)
+function M.open_source(repository, source)
   vim.notify(("Checking out %s and %s…"):format(source.base.label, source.head.label))
-  local review, changed = reviews.open(cwd, source)
+  local review, changed, warning = reviews.open(repository, source)
   views.open(review, changed)
+  if warning then
+    vim.notify("Showing the last known state. " .. warning, vim.log.levels.WARN)
+  end
 end
 
 ---@param name string
@@ -72,7 +77,10 @@ end
 
 --- Chooses among the saved reviews, to continue one or clean it up.
 function M.list()
-  local saved = reviews.read_all()
+  local saved, damaged = reviews.read_all()
+  if #damaged > 0 then
+    vim.notify("Cannot read " .. table.concat(damaged, ", "), vim.log.levels.WARN)
+  end
   if #saved == 0 then
     vim.notify("There are no saved reviews")
     return
@@ -126,6 +134,9 @@ function M.resync()
   M.run(function()
     vim.notify("Fetching…")
     local changed = reviews.resync(review)
+    if views.find(review) ~= view then
+      return -- Closed in the meantime.
+    end
     if vim.deep_equal(before, review.commits) then
       vim.notify("Already up to date")
       return
@@ -160,12 +171,11 @@ function M.clean(review)
     review = view.review
   end
   M.run(function()
-    local unsaved = reviews.has_worktrees(review) and reviews.read_unsaved_work(review) or {}
+    local registered = reviews.read_registered(review)
+    local unsaved = reviews.read_unsaved_work(review, registered)
     if #unsaved > 0 then
-      local question = ("The worktrees contain changes that would be lost:\n%s\nRemove anyway?"):format(
-        table.concat(unsaved, "\n")
-      )
-      if vim.fn.confirm(question, "&Yes\n&No", 2) ~= 1 then
+      local question = "The worktrees contain changes that would be lost:\n%s\nRemove anyway?"
+      if vim.fn.confirm(question:format(table.concat(unsaved, "\n")), "&Yes\n&No", 2) ~= 1 then
         return
       end
     end
@@ -173,7 +183,7 @@ function M.clean(review)
     if view then
       views.close(view)
     end
-    reviews.remove(review, #unsaved > 0)
+    reviews.remove(review, registered)
     vim.notify("Removed the review of " .. review.source.head.label)
   end)
 end

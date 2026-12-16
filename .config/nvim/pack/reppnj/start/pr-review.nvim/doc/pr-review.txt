@@ -21,9 +21,9 @@ same changes as a pull request on GitHub.
 Your own checkout is never touched. The worktrees are not on a branch, so a
 branch that is checked out elsewhere can be reviewed too.
 
-Requires git 2.36, plenary.nvim and telescope.nvim. With nvim-rooter.lua the
-working directory follows the cursor, and any picker searches the side that the
-cursor is in. Run `:checkhealth pr-review` to check all of this.
+Requires Nvim 0.11, git 2.36, plenary.nvim and telescope.nvim. With
+nvim-rooter.lua the working directory follows the cursor, and any picker
+searches the side that the cursor is in. Run `:checkhealth pr-review` to check all of this.
 
 ==============================================================================
 COMMANDS                                                           *:PRReview*
@@ -31,6 +31,8 @@ COMMANDS                                                           *:PRReview*
 :PRReview open [{base} {branch}]
         Review {branch}, both given as `<remote>/<branch>`. Without arguments,
         pick them. If this review exists already, it is brought up to date.
+        Where that fails, for example offline or because the branch was
+        deleted, it opens as it was.
 
 :PRReview list
         Pick a saved review to continue, or clean it up with <C-d>. Reviews

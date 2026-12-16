@@ -1,7 +1,7 @@
 local M = {}
 
 --- Stops the servers that run for this review's worktrees. `vim.lsp.enable()` starts one for each
---- project root, so none of them serves another project.
+--- project root, so other projects keep theirs.
 ---@param review pr-review.Review
 function M.release(review)
   local stopped = {}

@@ -5,6 +5,13 @@ local M = {}
 function M.check()
   vim.health.start("pr-review")
 
+  -- vim.fs.relpath() and vim.fs.rm() came with 0.11.
+  if vim.fn.has("nvim-0.11") == 1 then
+    vim.health.ok(("Nvim %s"):format(vim.version()))
+  else
+    vim.health.error("Nvim 0.11 or newer is required")
+  end
+
   -- `worktree list -z`, the newest option in use, came with git 2.36.
   local version = vim.version.parse(vim.fn.system({ "git", "--version" }))
   if version and vim.version.ge(version, { 2, 36, 0 }) then

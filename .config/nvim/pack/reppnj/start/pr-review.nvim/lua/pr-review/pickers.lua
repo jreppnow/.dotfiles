@@ -4,6 +4,7 @@ local action_state = require("telescope.actions.state")
 local actions = require("telescope.actions")
 local changes = require("pr-review.changes")
 local finders = require("telescope.finders")
+local git = require("pr-review.git")
 local pickers = require("telescope.pickers")
 local previewer_utils = require("telescope.previewers.utils")
 local previewers = require("telescope.previewers")
@@ -22,17 +23,27 @@ function M.pick_branch(branches, title, on_choice)
       finder = finders.new_table({ results = branches }),
       sorter = telescope_config.generic_sorter({}),
       attach_mappings = function(prompt)
-        actions.select_default:replace(function()
-          local entry = action_state.get_selected_entry()
-          actions.close(prompt)
-          if entry then
-            on_choice(entry.value)
-          end
-        end)
+        actions.select_default:replace(M.close_and(prompt, function(entry)
+          on_choice(entry.value)
+        end))
         return true
       end,
     })
     :find()
+end
+
+--- An action that closes the picker and hands over the selected entry, if there is one.
+---@param prompt integer
+---@param callback fun(entry: table)
+---@return fun()
+function M.close_and(prompt, callback)
+  return function()
+    local entry = action_state.get_selected_entry()
+    actions.close(prompt)
+    if entry then
+      callback(entry)
+    end
+  end
 end
 
 ---@param view pr-review.View
@@ -62,13 +73,9 @@ function M.pick_change(view, on_choice)
       sorter = telescope_config.file_sorter({}),
       previewer = M.diff_previewer(view.review),
       attach_mappings = function(prompt)
-        actions.select_default:replace(function()
-          local entry = action_state.get_selected_entry()
-          actions.close(prompt)
-          if entry then
-            on_choice(entry.index)
-          end
-        end)
+        actions.select_default:replace(M.close_and(prompt, function(entry)
+          on_choice(entry.index)
+        end))
         return true
       end,
     })
@@ -86,7 +93,7 @@ function M.diff_previewer(review)
     define_preview = function(self, entry)
       ---@type pr-review.Change
       local change = entry.value
-      local command = { "git", "diff", "--no-color", "--no-ext-diff", "--find-renames" }
+      local command = vim.list_extend({ "git", "diff", "--no-color" }, git.DIFF_OPTIONS)
       vim.list_extend(command, { review.commits.base, review.commits.head, "--" })
       for _, side in ipairs(reviews.SIDES) do
         if change[side] then
@@ -125,18 +132,12 @@ function M.pick_review(saved, on_open, on_clean)
       }),
       sorter = telescope_config.generic_sorter({}),
       attach_mappings = function(prompt, map)
-        ---@param callback fun(review: pr-review.Review)
-        local function close_and(callback)
-          return function()
-            local entry = action_state.get_selected_entry()
-            actions.close(prompt)
-            if entry then
-              callback(entry.value)
-            end
-          end
-        end
-        actions.select_default:replace(close_and(on_open))
-        map({ "i", "n" }, "<C-d>", close_and(on_clean))
+        actions.select_default:replace(M.close_and(prompt, function(entry)
+          on_open(entry.value)
+        end))
+        map({ "i", "n" }, "<C-d>", M.close_and(prompt, function(entry)
+          on_clean(entry.value)
+        end))
         return true
       end,
     })
