@@ -26,7 +26,7 @@ vim.lsp.config('lua_ls', {
 -- mason-lspconfig enables every server installed through mason, which is why there is no
 -- vim.lsp.enable() in this file. It expects mason to be set up before it.
 require('mason').setup()
-require('mason-lspconfig').setup({ ensure_installed = { 'ts_ls', 'rust_analyzer', 'clangd', 'lua_ls' } })
+require('mason-lspconfig').setup({ ensure_installed = { 'ts_ls', 'rust_analyzer', 'clangd', 'lua_ls', 'tombi' } })
 
 vim.diagnostic.config({
     virtual_text = true,
@@ -70,10 +70,9 @@ function set_keybinds(bufnr)
     map('n', '<leader>vd', vim.diagnostic.open_float)
     map('n', '<leader>ge', function() vim.diagnostic.jump({ count = 1 }) end)
     map('n', '<leader>gpe', function() vim.diagnostic.jump({ count = -1 }) end)
-    map('n', '<leader>ra', vim.lsp.buf.code_action)
-    map('n', '<leader>sr', vim.lsp.buf.references)
+    map('n', '<leader>ca', vim.lsp.buf.code_action)
     map({ 'n', 'v' }, '<leader>f', vim.lsp.buf.format)
-    map('n', '<leader>rr', vim.lsp.buf.rename)
+    map('n', '<leader>cr', vim.lsp.buf.rename)
     map('i', '<C-h>', signature_help)
 
     -- The default keys of the lsp-zero plugin, kept out of habit.
