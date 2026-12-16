@@ -61,3 +61,15 @@ Without `--no-track`, the new branch would have `master` as its upstream.
 out of every branch, platform branches included. For fish, such settings go in
 `~/.config/fish/conf.d/local.fish`. fish loads it by itself, and git ignores it in case the whole
 `fish` directory is linked into the checkout.
+
+## Nvim plugins
+
+`nvim-pack-lock.json` decides which revision of a plugin gets installed, but nvim does not move
+plugins that are already there. After pulling a change to it, run this and confirm with `:write`:
+
+```vim
+:lua vim.pack.update(nil, { target = 'lockfile' })
+```
+
+`:lua vim.pack.update()` fetches new versions and rewrites the lockfile. That is a change for
+`master` like any other.
