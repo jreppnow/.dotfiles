@@ -8,6 +8,4 @@ fisher install danhper/fish-ssh-agent
 fish_add_path --path $HOME/.cargo/bin $HOME/.bin
 set -u -x CMAKE_EXPORT_COMPILE_COMMANDS TRUE
 
-for fun in functions/*.fish
-    ln -s $fun $HOME/.config/fish/functions/ 
-end
+fish (status dirname)/link_functions.fish

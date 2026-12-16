@@ -1,3 +1,3 @@
 function lll
-	exa --tree --level=5 $argv
+	eza --tree --level=5 $argv
 end
