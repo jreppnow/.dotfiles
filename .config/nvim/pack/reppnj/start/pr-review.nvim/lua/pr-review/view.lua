@@ -352,7 +352,7 @@ function M.toggle_sync(view)
   return true
 end
 
---- Shows the worktrees' new content after a re-sync, staying at the same file and position.
+--- Shows the worktrees' new content after a refresh, staying at the same file and position.
 ---@param view pr-review.View
 ---@param changed pr-review.Change[]
 function M.refresh(view, changed)

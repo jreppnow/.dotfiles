@@ -124,7 +124,7 @@ function M.toggle_sync()
 end
 
 --- Fetches both branches again and shows their current state.
-function M.resync()
+function M.refresh()
   local view = M.require_view()
   if not view then
     return
@@ -133,7 +133,7 @@ function M.resync()
   local before = vim.deepcopy(review.commits)
   M.run(function()
     vim.notify("Fetching…")
-    local changed = reviews.resync(review)
+    local changed = reviews.refresh(review)
     if views.find(review) ~= view then
       return -- Closed in the meantime.
     end

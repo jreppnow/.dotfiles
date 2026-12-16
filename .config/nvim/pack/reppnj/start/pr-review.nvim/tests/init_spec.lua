@@ -152,11 +152,11 @@ describe("pr-review", function()
     assert.equals(review.commits.head, open().review.commits.head)
   end)
 
-  it("does not bring a closed review back when a re-sync ends", function()
+  it("does not bring a closed review back when a refresh ends", function()
     local view = open()
     view.review.commits.head = "outdated" -- An unchanged review would not be shown again anyway.
     finish(function()
-      init.resync()
+      init.refresh()
       views.close(view)
     end)
     assert.is_nil(views.current())

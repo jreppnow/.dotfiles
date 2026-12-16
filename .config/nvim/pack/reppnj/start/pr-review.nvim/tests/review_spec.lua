@@ -83,7 +83,7 @@ describe("review", function()
     repositories.commit(repository.path, "rewritten")
     git(repository.path, "push", "--quiet", "--force", "origin", "feature/one")
 
-    local changed = reviews.resync(review)
+    local changed = reviews.refresh(review)
     assert.equals(git(repository.path, "rev-parse", "main"), review.commits.base)
     assert.equals(1, #changed)
     assert.equals("rewritten.txt", changed[1].head.path)

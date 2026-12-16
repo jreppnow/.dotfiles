@@ -24,8 +24,8 @@ local subcommands = {
   sync = function()
     require("pr-review").toggle_sync()
   end,
-  resync = function()
-    require("pr-review").resync()
+  refresh = function()
+    require("pr-review").refresh()
   end,
   close = function()
     require("pr-review").close()

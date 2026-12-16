@@ -41,7 +41,7 @@ function M.open(repository, source)
   local review = M.build(M.resolve_directory(), repository, source)
   local saved = M.read(vim.fs.joinpath(review.directory, FILE_NAME))
   if saved and M.is_complete(saved) then
-    local ok, result = pcall(M.resync, saved)
+    local ok, result = pcall(M.refresh, saved)
     if ok then
       return saved, result
     end
@@ -163,7 +163,7 @@ end
 --- Fetches both refs again and moves the worktrees to them.
 ---@param review pr-review.Review
 ---@return pr-review.Change[]
-function M.resync(review)
+function M.refresh(review)
   local commits = M.fetch_commits(review)
   for _, side in ipairs(M.SIDES) do
     if commits[side] ~= review.commits[side] then

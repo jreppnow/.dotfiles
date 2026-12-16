@@ -13,7 +13,7 @@ review.setup({
         vim.keymap.set("n", "]f", review.next_file, opts)
         vim.keymap.set("n", "[f", review.previous_file, opts)
         vim.keymap.set("n", "<leader>cs", review.toggle_sync, opts)
-        vim.keymap.set("n", "<leader>cu", review.resync, opts)
+        vim.keymap.set("n", "<leader>cu", review.refresh, opts)
         vim.keymap.set("n", "<leader>cq", review.close, opts)
     end,
 })

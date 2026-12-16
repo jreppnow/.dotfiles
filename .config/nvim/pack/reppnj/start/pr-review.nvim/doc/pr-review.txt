@@ -44,13 +44,13 @@ These work in the tab of a review:
 :PRReview next          Go to the next changed file.
 :PRReview previous      Go to the previous changed file.
 :PRReview sync          Turn syncing of the two sides off or on.
-:PRReview resync        Fetch both branches again and show their new state.
+:PRReview refresh       Fetch both branches again and show their new state.
 :PRReview close         Close the review and ask whether to clean up.
 :PRReview clean         Close the review and remove everything it created. Asks
                         first if the worktrees contain changes or new files.
 
 Each command has a Lua function in `require("pr-review")`: `open`, `list`,
-`files`, `next_file`, `previous_file`, `toggle_sync`, `resync`, `close`,
+`files`, `next_file`, `previous_file`, `toggle_sync`, `refresh`, `close`,
 `clean`.
 
 ==============================================================================
