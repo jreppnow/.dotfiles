@@ -1,0 +1,115 @@
+*pr-review.txt*  Review the changes between two branches, with LSP on both sides
+
+==============================================================================
+CONTENTS                                                  *pr-review-contents*
+
+    Introduction ................ |pr-review-introduction|
+    Commands .................... |:PRReview|
+    The diff .................... |pr-review-diff|
+    Setup ....................... |pr-review-setup|
+    Limits ...................... |pr-review-limits|
+    Development ................. |pr-review-development|
+
+==============================================================================
+INTRODUCTION                                          *pr-review-introduction*
+
+Both sides of a review are real git worktrees, so that language servers and
+project-wide searches work on each of them. The left side is the merge base of
+the two branches and the right side is the branch under review, which shows the
+same changes as a pull request on GitHub.
+
+Your own checkout is never touched. The worktrees are not on a branch, so a
+branch that is checked out elsewhere can be reviewed too.
+
+Requires Nvim 0.11, git 2.36, plenary.nvim and telescope.nvim. With
+nvim-rooter.lua the working directory follows the cursor, and any picker
+searches the side that the cursor is in. Run `:checkhealth pr-review` to check all of this.
+
+==============================================================================
+COMMANDS                                                           *:PRReview*
+
+:PRReview open [{base} {branch}]
+        Review {branch}, both given as `<remote>/<branch>`. Without arguments,
+        pick them. If this review exists already, it is brought up to date.
+        Where that fails, for example offline or because the branch was
+        deleted, it opens as it was.
+
+:PRReview list
+        Pick a saved review to continue, or clean it up with <C-d>. Reviews
+        survive a restart of Nvim.
+
+These work in the tab of a review:
+
+:PRReview files         Pick one of the changed files.
+:PRReview next          Go to the next changed file.
+:PRReview previous      Go to the previous changed file.
+:PRReview sync          Turn syncing of the two sides off or on.
+:PRReview refresh       Fetch both branches again and show their new state.
+:PRReview close         Close the review and ask whether to clean up.
+:PRReview clean         Close the review and remove everything it created. Asks
+                        first if the worktrees contain changes or new files.
+
+Each command has a Lua function in `require("pr-review")`: `open`, `list`,
+`files`, `next_file`, `previous_file`, `toggle_sync`, `refresh`, `close`,
+`clean`.
+
+==============================================================================
+THE DIFF                                                      *pr-review-diff*
+
+While the sides are synced, they scroll together, and opening a file on one
+side opens its counterpart on the other, even if it was renamed. It does not
+matter how the file was opened: a picker, go to definition, |:edit|. Opening a
+file outside the review pauses the diff until you return.
+
+Use |]c| and |[c| to jump between changes within a file.
+
+The files are read-only, because line numbers have to match the commit under
+review.
+
+==============================================================================
+SETUP                                                        *pr-review-setup*
+
+Calling `setup()` is optional. >lua
+
+    local review = require("pr-review")
+    review.setup({
+      -- Must be outside of your repositories.
+      directory = vim.fn.stdpath("data") .. "/pr-review",
+      git_timeout_ms = 120000,
+      -- Prepares each new worktree, see below.
+      on_worktree_created = require("pr-review.hooks").link_from_main({
+        "node_modules",
+        "packages/*/node_modules",
+      }),
+      -- Called for each buffer of a review.
+      on_attach = function(buffer)
+        vim.keymap.set("n", "]f", review.next_file, { buffer = buffer })
+      end,
+    })
+<
+on_worktree_created({context})                 *pr-review-on_worktree_created*
+        New worktrees lack everything that git does not track, for example
+        installed dependencies. {context} has the fields `path`, `side`
+        ("base" or "head") and `main_worktree`. Return a list of created paths,
+        relative to the worktree, that clean-up may delete without asking.
+
+        `link_from_main({globs})` symlinks the matching paths of the main
+        checkout. Do not rely on it for a branch that changes dependencies.
+
+==============================================================================
+LIMITS                                                      *pr-review-limits*
+
+- Submodules, symlinks and binary files are listed, but not shown.
+- Language servers index both worktrees, which costs memory, and for Rust a
+  second build directory.
+- Opening a file can run code from the reviewed branch: some language servers
+  execute build scripts or macros. This is the same as checking it out. Git
+  hooks that the branch ships are not run.
+
+==============================================================================
+DEVELOPMENT                                            *pr-review-development*
+
+`tests/run.sh` runs the tests; it expects the plugins where |vim.pack| puts
+them. Format with StyLua.
+
+ vim:tw=78:ts=8:noet:ft=help:norl:

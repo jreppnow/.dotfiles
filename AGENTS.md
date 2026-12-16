@@ -73,3 +73,6 @@ plugins that are already there. After pulling a change to it, run this and confi
 
 `:lua vim.pack.update()` fetches new versions and rewrites the lockfile. That is a change for
 `master` like any other.
+
+A plugin that is developed in this repository lives in `.config/nvim/pack/reppnj/start`. nvim loads
+it from there by itself, so it is neither in `plugins.lua` nor in the lockfile.
