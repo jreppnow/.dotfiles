@@ -1,9 +1,5 @@
 {
   "plugins": {
-    "LuaSnip": {
-      "rev": "8f449f085441b134cc7c14f7b4cb55b881f6871a",
-      "src": "https://github.com/L3MON4D3/LuaSnip"
-    },
     "cmp-nvim-lsp": {
       "rev": "cd4ee08a988deb47ac3726f418fb27fe1a95729d",
       "src": "https://github.com/hrsh7th/cmp-nvim-lsp"
@@ -16,11 +12,6 @@
       "rev": "87b1a3506211538f460786c23f98ec63ad9af4e5",
       "src": "https://github.com/ThePrimeagen/harpoon",
       "version": "'harpoon2'"
-    },
-    "lsp-zero.nvim": {
-      "rev": "e31028f1dba6f7b68a8b9dd3347c489ee4cd3026",
-      "src": "https://github.com/VonHeikemen/lsp-zero.nvim",
-      "version": "'v2.x'"
     },
     "lualine.nvim": {
       "rev": "221ce6b2d999187044529f49da6554a92f740a96",
