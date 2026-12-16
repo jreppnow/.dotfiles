@@ -43,7 +43,7 @@ style = "Bold Italic"
 style = "Italic"
 
 [font.normal]
-family = "Meslo LG S"
+family = "MesloLGS Nerd Font"
 
 [font.offset]
 x = 0
