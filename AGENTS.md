@@ -54,3 +54,10 @@ git worktree add --no-track -b <branch> ../dotfiles-<branch> origin/master
 ```
 
 Without `--no-track`, the new branch would have `master` as its upstream.
+
+## Private and machine-specific settings
+
+**This repository is public.** Anything that names a person, an employer or a single machine stays
+out of every branch, platform branches included. For fish, such settings go in
+`~/.config/fish/conf.d/local.fish`. fish loads it by itself, and git ignores it in case the whole
+`fish` directory is linked into the checkout.

@@ -1,0 +1,4 @@
+/conf.d/local.fish
+# Written by fish itself. They hold every universal variable, including those set in local.fish.
+/fish_variables*
+/fishd.tmp.*
