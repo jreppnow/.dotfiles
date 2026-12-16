@@ -1,3 +1,3 @@
 function ll
-	exa -l $argv
+	eza -l $argv
 end
