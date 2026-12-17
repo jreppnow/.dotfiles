@@ -68,6 +68,6 @@ program = "/opt/homebrew/bin/fish"
 decorations = "none"
 dynamic_title = true
 opacity = 1
-startup_mode = "Maximized"
+startup_mode = "Fullscreen"
 
 [keyboard]
