@@ -1,0 +1,6 @@
+# Edit this file by hand. `tms config` and `tms bookmark` write to
+# ~/Library/Application Support/tms/config.toml instead, and settings there win over these.
+
+[[search_dirs]]
+path = "~/Projects"
+depth = 10
