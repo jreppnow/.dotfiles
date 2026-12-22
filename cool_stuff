@@ -3,3 +3,5 @@ set nvim as your default editor for git:
 $ git config --global core.editor nvim
 
 install tmux-sessionizer: https://github.com/jrmoulton/tmux-sessionizer 
+
+install starship, the prompt that fish/config.fish starts: https://starship.rs
