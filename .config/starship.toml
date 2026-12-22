@@ -1,33 +1,51 @@
 "$schema" = 'https://starship.rs/config-schema.json'
 
 add_newline = false
+palette = "prompt"
 
 format = "$directory$git_branch$git_commit$git_state$git_status$line_break$character"
-right_format = "$status$cmd_duration$username$hostname$jobs$rust$terraform$aws$kubernetes$time"
+# The parentheses hide the space after user and host when neither is shown. The user can appear
+# without the host: starship shows it for root and after su, the host only over ssh.
+right_format = "$status$cmd_duration($username$hostname )$jobs$rust$kubernetes$terraform$aws$time"
+
+[palettes.prompt]
+directory = "#0087AF"
+ok = "#5FD700"
+error = "#FF0000"
+changed = "#D7AF00"
+untracked = "#00AFFF"
+context = "#D7AF87"
 
 [directory]
-style = "#0087AF"
+style = "directory"
 # The path is shown from the home directory, not from the repository root, so that two checkouts
-# of one repository can be told apart.
+# of one repository can be told apart. Past 8 directories the leading ones are cut to one letter
+# each, the way fish shortens a path, to keep them readable without filling the line.
 truncate_to_repo = false
 truncation_length = 8
 fish_style_pwd_dir_length = 1
 
 [git_branch]
 format = "[$branch]($style) "
-style = "#5FD700"
+style = "ok"
 truncation_length = 24
+# On a detached HEAD git_commit shows the commit, and this would add the word HEAD before it.
+only_attached = true
 
 [git_commit]
 format = "[@$hash$tag]($style) "
-style = "#5FD700"
+style = "ok"
+tag_disabled = false
+tag_symbol = " #"
 
 [git_state]
 format = "[$state( $progress_current/$progress_total)]($style) "
-style = "#FF0000"
+style = "error"
 
+# starship reads the status in-process, but still walks the work tree before every prompt: in one
+# repository with 7,900 untracked files this module took 130-190 ms (starship 1.28.0, macOS).
 [git_status]
-format = "([$ahead_behind$stashed](#5FD700))([$conflicted](#FF0000))([$staged$renamed](#D7AF00))([$modified$deleted](#D7AF00))([$untracked](#00AFFF))"
+format = "([$ahead_behind$stashed](ok))([$conflicted](error))([$staged$renamed](changed))([$modified$typechanged$deleted](changed))([$untracked](untracked))"
 ahead = "⇡$count "
 behind = "⇣$count "
 diverged = "⇣$behind_count ⇡$ahead_count "
@@ -36,17 +54,18 @@ conflicted = "~$count "
 staged = "+$count "
 renamed = "»$count "
 modified = "!$count "
+typechanged = "T$count "
 deleted = "✘$count "
 untracked = "?$count "
 
 [character]
-success_symbol = "[❯](#5FD700)"
-error_symbol = "[❯](#FF0000)"
-vimcmd_symbol = "[❮](#5FD700)"
+success_symbol = "[❯](ok)"
+error_symbol = "[❯](error)"
+vimcmd_symbol = "[❮](ok)"
 
 [status]
 disabled = false
-format = "[$symbol $status]($style) "
+format = "[$symbol $status( $signal_name)]($style) "
 symbol = "✘"
 style = "#D70000"
 
@@ -57,31 +76,36 @@ style = "#87875F"
 
 [username]
 format = "[$user]($style)"
-style_user = "#D7AF87"
-style_root = "#D7AF00"
+style_user = "context"
+style_root = "changed"
 
 [hostname]
-format = "[@$hostname]($style) "
-style = "#D7AF87"
+format = "[@$hostname]($style)"
+style = "context"
 
 [jobs]
 style = "#5FAF00"
 
 # starship draws the prompt synchronously, so a module that has to run a program holds up every
-# prompt. For that reason there is no nodejs, python, golang or java module here: nodejs took 508 ms
-# through the nodenv shim and hit the command timeout. rust took 2 ms (starship 1.28.0).
+# prompt. For that reason there is no nodejs, python, golang or java module here: `node --version`
+# alone took 180 ms through the nodenv shim, and the module 200-500 ms. rust took 2 ms
+# (starship 1.28.0, macOS).
 [rust]
 format = "[$symbol($version)]($style) "
-
-[terraform]
-format = "[$symbol$workspace]($style) "
-
-[aws]
-format = "[$symbol($profile)(\\($region\\))]($style) "
+style = "#F74C00"
 
 [kubernetes]
 disabled = false
 format = "[$symbol$context(/$namespace)]($style) "
+style = "#326CE5"
+
+[terraform]
+format = "[$symbol$workspace]($style) "
+style = "#844FBA"
+
+[aws]
+format = "[$symbol($profile)(\\($region\\))]($style) "
+style = "#FF9900"
 
 [time]
 disabled = false

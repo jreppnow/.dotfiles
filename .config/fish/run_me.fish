@@ -8,6 +8,10 @@ set -u -x CMAKE_EXPORT_COMPILE_COMMANDS TRUE
 
 fish (status dirname)/link_functions.fish
 
-# config.fish starts starship when it is installed. It reads this one file from outside its own
-# directory.
-ln -s (path resolve (status dirname)/..)/starship.toml $HOME/.config/starship.toml
+# starship is not installed here: how depends on the system (https://starship.rs). config.fish
+# starts it once it is there.
+# Its config is a single file directly in ~/.config, so it needs a link of its own.
+set -l starship_link $HOME/.config/starship.toml
+# As in link_functions.fish: only an old link is replaced, ln refuses to overwrite a real file.
+test -L $starship_link; and rm $starship_link
+ln -s (path resolve (status dirname)/..)/starship.toml $starship_link
