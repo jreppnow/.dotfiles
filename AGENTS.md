@@ -45,6 +45,10 @@ program at a time:
 ln -s <absolute path to checkout>/.config/nvim ~/.config/nvim
 ```
 
+fish is the exception: fisher installs plugins into `~/.config/fish`, so its files are linked one
+by one, with `fish .config/fish/link_config.fish`. The script does not replace a real file. fish
+writes a `config.fish` of its own on its first start, so move that one away before running it.
+
 **The checked-out branch is therefore the live configuration.** Switching branches in that
 checkout changes the running system's config, so develop changes for `master` in a separate
 worktree:
