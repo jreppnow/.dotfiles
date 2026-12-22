@@ -1,0 +1,89 @@
+"$schema" = 'https://starship.rs/config-schema.json'
+
+add_newline = false
+
+format = "$directory$git_branch$git_commit$git_state$git_status$line_break$character"
+right_format = "$status$cmd_duration$username$hostname$jobs$rust$terraform$aws$kubernetes$time"
+
+[directory]
+style = "#0087AF"
+# The path is shown from the home directory, not from the repository root, so that two checkouts
+# of one repository can be told apart.
+truncate_to_repo = false
+truncation_length = 8
+fish_style_pwd_dir_length = 1
+
+[git_branch]
+format = "[$branch]($style) "
+style = "#5FD700"
+truncation_length = 24
+
+[git_commit]
+format = "[@$hash$tag]($style) "
+style = "#5FD700"
+
+[git_state]
+format = "[$state( $progress_current/$progress_total)]($style) "
+style = "#FF0000"
+
+[git_status]
+format = "([$ahead_behind$stashed](#5FD700))([$conflicted](#FF0000))([$staged$renamed](#D7AF00))([$modified$deleted](#D7AF00))([$untracked](#00AFFF))"
+ahead = "⇡$count "
+behind = "⇣$count "
+diverged = "⇣$behind_count ⇡$ahead_count "
+stashed = "*$count "
+conflicted = "~$count "
+staged = "+$count "
+renamed = "»$count "
+modified = "!$count "
+deleted = "✘$count "
+untracked = "?$count "
+
+[character]
+success_symbol = "[❯](#5FD700)"
+error_symbol = "[❯](#FF0000)"
+vimcmd_symbol = "[❮](#5FD700)"
+
+[status]
+disabled = false
+format = "[$symbol $status]($style) "
+symbol = "✘"
+style = "#D70000"
+
+[cmd_duration]
+min_time = 3000
+format = "[$duration]($style) "
+style = "#87875F"
+
+[username]
+format = "[$user]($style)"
+style_user = "#D7AF87"
+style_root = "#D7AF00"
+
+[hostname]
+format = "[@$hostname]($style) "
+style = "#D7AF87"
+
+[jobs]
+style = "#5FAF00"
+
+# starship draws the prompt synchronously, so a module that has to run a program holds up every
+# prompt. For that reason there is no nodejs, python, golang or java module here: nodejs took 508 ms
+# through the nodenv shim and hit the command timeout. rust took 2 ms (starship 1.28.0).
+[rust]
+format = "[$symbol($version)]($style) "
+
+[terraform]
+format = "[$symbol$workspace]($style) "
+
+[aws]
+format = "[$symbol($profile)(\\($region\\))]($style) "
+
+[kubernetes]
+disabled = false
+format = "[$symbol$context(/$namespace)]($style) "
+
+[time]
+disabled = false
+format = "[$time]($style)"
+style = "#5F8787"
